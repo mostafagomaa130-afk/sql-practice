@@ -698,5 +698,7 @@ async function connect(){
 initSqlJs().then(s=>{SQL=s;renderStats();renderDaily();connect()}).catch(()=>{$('dayBody').innerHTML='<p class="cnt">The SQL engine did not load. Try reloading the page.</p>'});
 }
 </script>
+<p style="text-align:center;font-size:13px;color:#7A8090;margin:0 0 24px">This site counts visits anonymously with GoatCounter. No cookies, no personal data.</p>
+<script data-goatcounter="https://sqlpractice.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
