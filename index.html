@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily SQL practice</title>
+<meta name="claude:search" content="An interactive tool for learning SQL through daily practice on three tables: leads, campaigns and opportunities. You read a task, browse each table's data or schema beside the editor, write SQL with autocomplete, run it freely and then check your answer. Includes a lesson for every topic with runnable examples, daily sets, topics to unlock and progress tracking. Similar to a dark-themed SQL playground or coding-exercise site.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161B;--card:#1E2129;--card2:#191C23;--line:#2C303A;--ink:#E8E6E1;--mut:#A3A7B0;--code:#0F1115;--teal:#4FD1C5;--tealbg:#163B3A;--amb:#FBD38D;--ambbg:#3D2A14;--blue:#A9C1FF;--bluebg:#1E2A45;--ok:#68D391;--okbg:#17352A;--bad:#FC8181;--badbg:#3F1D22}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.k,code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px}
+button:focus-visible,summary:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);padding:22px 0 0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.1;letter-spacing:-.01em}
+.sub{margin:4px 0 0;color:var(--mut)}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:104px}
+.stat b{display:block;font-size:22px;line-height:1.2}
+.stat span{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;margin-top:18px}
+nav button{background:transparent;color:var(--mut);border-radius:10px 10px 0 0;border-bottom:2px solid transparent}
+nav button[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal);font-weight:600}
+</style>
+<header>
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Daily SQL practice</h1>
+<p class="sub">Read the task, look at the data, write your query, run it, then check it.</p>
+</div>
+<div class="stats">
+<div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+<div class="stat"><b id="sToday">0/5</b><span>today</span></div>
+<div class="stat"><b id="sAcc">–</b><span>right first try</span></div>
+<div class="stat"><b id="sSolved">0</b><span>solved</span></div>
+</div>
+</div>
+<nav role="tablist">
+<button role="tab" id="tab-daily" aria-selected="true">Today</button>
+<button role="tab" id="tab-topics" aria-selected="false">Topics</button>
+<button role="tab" id="tab-progress" aria-selected="false">Progress</button>
+</nav>
+</div>
+</header>
+
+<style>
+main{padding:20px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.pill{display:inline-block;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.cnt{color:var(--mut);font-size:14px;margin:0}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.ghost:hover{color:var(--ink);border-color:#3A3F4B}
+.guide{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;margin-bottom:16px;background:var(--bluebg);border-color:#33456E}
+.steps{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;padding:0;list-style:none;font-size:15px}
+.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#33456E;color:var(--blue);font-size:13px;margin-right:6px}
+.dots{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.dot{width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:700;color:var(--mut)}
+.dot.cur{border-color:var(--teal);color:var(--teal)}
+.dot.done{background:var(--okbg);border-color:#2C6B4E;color:var(--ok)}
+.task{padding:20px 22px;margin-bottom:16px}
+.task-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.prompt{font-size:21px;line-height:1.5;margin:10px 0 0;font-weight:500}
+.task-actions{display:flex;flex-wrap:wrap;gap:8px}
+.reveal{display:none;margin-top:14px;border-radius:12px;padding:12px 16px}
+.hint{background:var(--ambbg);color:var(--amb)}
+pre{margin:0;background:var(--code);border-radius:10px;padding:12px 14px;white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:15px}
+</style>
+<main class="wrap">
+<section id="view-daily">
+<div class="card guide" id="guide" hidden>
+<ol class="steps">
+<li><b>1</b>Read the task</li>
+<li><b>2</b>Look at the table on the right</li>
+<li><b>3</b>Write and <b style="width:auto;padding:0 8px;border-radius:6px">Run</b> as often as you like</li>
+<li><b>4</b>Press Check answer when you're sure</li>
+</ol>
+<button class="ghost" id="guideX">Got it</button>
+</div>
+<div class="dots" id="dots"></div>
+<div id="dayBody"><p class="cnt">Loading the SQL engine…</p></div>
+</section>
+
+<style>
+.ws{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.ws{grid-template-columns:minmax(0,1fr)}}
+.panel{overflow:hidden}
+.ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2)}
+.ph h2{margin:0;font-size:15px;font-weight:600;color:var(--mut)}
+.pb{padding:14px}
+.run{background:var(--teal);color:#0B2725;font-weight:700}
+.chk{background:var(--okbg);color:var(--ok);font-weight:700;border:1px solid #2C6B4E}
+.keys{font-size:12px;color:var(--mut);margin:8px 0 0}
+.fb{border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.fb p{margin:2px 0 0;color:var(--ink);font-size:15px}
+.fb.ok{background:var(--okbg);color:var(--ok)}
+.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb.info{background:var(--bluebg);color:var(--blue)}
+.empty{color:var(--mut);font-size:15px;text-align:center;padding:28px 10px}
+.box{max-height:min(560px,70vh);overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;font-size:13.5px;width:max-content;min-width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:left;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card)}
+td.n{color:#F6AD55}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs [role=tab]{min-height:36px;padding:0 12px;background:transparent;border:1px solid transparent;color:var(--mut);font-family:'JetBrains Mono',monospace;font-size:14px}
+.tabs [role=tab][aria-selected=true]{background:var(--code);border-color:var(--line);color:var(--ink)}
+.tabs .restab{font-family:Inter,sans-serif;font-weight:600}
+.tabs .restab.has{color:var(--teal)}
+.tabs .restab[aria-selected=true]{background:var(--tealbg);border-color:#2F5452;color:var(--teal)}
+@media(min-width:961px){.ws>.panel{position:sticky;top:12px}}
+details.keys summary{cursor:pointer;min-height:28px;font-weight:600}
+.tabs [role=tab] small{color:var(--teal);margin-left:4px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:34px;border-radius:0;padding:0 12px;background:transparent;color:var(--mut);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--tealbg);color:var(--teal);font-weight:600}
+.cols{width:100%}
+.cols td:nth-child(2){color:var(--blue)}
+.cols td:nth-child(3){color:var(--mut);font-family:Inter,sans-serif}
+.meta{font-size:13px;color:var(--mut);margin:0 0 10px}
+.done-all{text-align:center;padding:40px 20px}
+.done-all b{display:block;font-size:28px;margin-bottom:8px;color:var(--ok)}
+.CodeMirror{height:auto;min-height:190px;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:15.5px;line-height:1.6}
+.CodeMirror-scroll{min-height:190px}
+.CodeMirror-gutters{background:var(--code);border:0;border-radius:10px 0 0 10px}
+.CodeMirror-linenumber{color:#5A606C}
+.CodeMirror-cursor{border-left:2px solid #fff}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#2C3A4A}
+.cm-s-default .cm-keyword{color:#81E6D9;font-weight:600}.cm-s-default .cm-string{color:#FBD38D}.cm-s-default .cm-number{color:#F6AD55}.cm-s-default .cm-comment{color:#7A8090}.cm-s-default .cm-operator,.cm-s-default .cm-punctuation{color:#C9CDD4}.cm-s-default .cm-builtin,.cm-s-default .cm-variable-2{color:#A9C1FF}.cm-s-default .cm-atom{color:#D6BCFA}
+.CodeMirror-hints{background:#1E2129;border:1px solid #3A3F4B;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-family:'JetBrains Mono',monospace;font-size:14px;padding:4px;max-height:260px;z-index:20}
+.CodeMirror-hint{color:#E8E6E1;padding:4px 10px;border-radius:6px}
+li.CodeMirror-hint-active{background:#163B3A;color:#4FD1C5}
+.CodeMirror-hint em{font-style:normal;color:#7A8090;font-size:12px;margin-left:16px;float:right}
+li.CodeMirror-hint-active em{color:#81E6D9}
+textarea#code{width:100%;min-height:190px;background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:15px/1.6 'JetBrains Mono',monospace}
+.ctx{position:fixed;z-index:30;background:#1E2129;border:1px solid #3A3F4B;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px;display:none}
+.ctx button{display:block;width:100%;text-align:left;min-height:36px;padding:0 14px;background:transparent;font-size:14px}
+.ctx button:hover,.ctx button:focus{background:var(--tealbg);color:var(--teal)}
+</style>
+
+<style>
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.topic{padding:20px}
+.topic h3{margin:0 0 4px;font-size:19px}
+.topic p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.bar{height:8px;background:var(--code);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.lock{opacity:.6}
+.exlist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.exlist button{min-height:36px;min-width:36px;padding:0 8px;background:var(--code);border:1px solid var(--line);font-size:13px}
+.exlist button.ok{border-color:#2C6B4E;color:var(--ok)}
+.exlist button.bad{border-color:#6B2C35;color:var(--bad)}
+.topic{display:flex;flex-direction:column}
+.topic .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
+.start{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--tealbg);border-color:#2F5452}
+.start h3{color:var(--teal)}
+.tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:middle}
+.lesson{max-width:860px;margin:0 auto}
+.lesson h2{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:14px 0 8px}
+.lesson .lead{font-size:18px;color:var(--mut);margin:0 0 18px}
+.toc{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.toc a{flex:none;color:var(--mut);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+.toc a:hover{color:var(--teal);border-color:#2F5452}
+.sec{padding:22px 24px;margin-bottom:14px;scroll-margin-top:16px}
+.sec h3{margin:0 0 8px;font-size:21px}
+.sec p,.sec li{font-size:16.5px;line-height:1.65}
+.sec ul{padding-left:22px;margin:8px 0}
+.sec code{background:var(--code);border-radius:6px;padding:1px 6px;font-size:14.5px;color:#C9CDD4}
+.lt{border-collapse:collapse;width:100%;margin:10px 0;font-family:Inter,sans-serif;font-size:15px}
+.lt th,.lt td{font-family:Inter,sans-serif;white-space:normal;padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;position:static;background:none}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mut)}
+.flow span{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--blue)}
+.ex{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ex pre{border-radius:0}
+.ex .bar2{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--card2);border-top:1px solid var(--line)}
+.ex .bar2 button{min-height:36px;font-size:14px}
+.ex .out{padding:12px;border-top:1px solid var(--line);display:none}
+.practice{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px 24px}
+@media(max-width:600px){.sec{padding:18px}}
+</style>
+<section id="view-topics" hidden>
+<div id="topicsHome">
+<p class="sub" style="margin:0 0 16px">Every topic has a lesson you can read any time. Practice opens for the topics you've covered; when you finish a new one in the course, unlock it and it joins your daily sets.</p>
+<div class="tgrid" id="topicGrid"></div>
+</div>
+<div id="lessonView" hidden></div>
+</section>
+
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.prow{display:grid;grid-template-columns:170px minmax(0,1fr) 120px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.prow .v{text-align:right;color:var(--mut);font-size:14px}
+@media(max-width:600px){.prow{grid-template-columns:minmax(0,1fr) 100px}.prow .bar{grid-column:1/-1;order:3}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.cal span{aspect-ratio:1;border-radius:8px;background:var(--code);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
+.cal span.full{background:var(--okbg);border-color:#2C6B4E;color:var(--ok)}
+.cal span.part{background:var(--ambbg);border-color:#5C4424;color:var(--amb)}
+.rule{color:var(--mut);font-size:14px;margin-top:14px}
+</style>
+<section id="view-progress" hidden>
+<div class="pgrid">
+<div class="card" style="padding:22px">
+<h2 style="margin:0 0 4px;font-size:22px">Progress by topic</h2>
+<p class="sub" style="margin:0 0 8px">Mastered = every exercise solved, and at least 80% of them right on the first check.</p>
+<div id="progRows"></div>
+</div>
+<div class="card" style="padding:22px">
+<h2 style="margin:0;font-size:20px">Last 28 days</h2>
+<div class="cal" id="cal"></div>
+<p class="rule">Green = finished the whole daily set · Amber = part of it.</p>
+<p class="rule" id="syncNote"></p>
+</div>
+</div>
+</section>
+</main>
+<div class="ctx" id="ctx" role="menu"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/sql-hint.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
+<script src="lessons.js"></script>
+<script>
+{
+const SEED=`
+CREATE TABLE leads (
+  id INTEGER PRIMARY KEY,
+  country TEXT,
+  source TEXT,
+  status TEXT,
+  created_date DATE,
+  first_response_date DATE,
+  estimated_value INTEGER,
+  campaign_id INTEGER
+);
+INSERT INTO leads VALUES
+(1,'Germany','Google Ads','MQL','2026-09-03','2026-09-04',40000,1),
+(2,'Spain','LinkedIn','SAL','2026-09-10','2026-09-12',25000,2),
+(3,'USA','Trade Show','MQL','2026-09-15',NULL,60000,5),
+(4,'Germany','Website','MAL','2026-09-20',NULL,NULL,4),
+(5,'Sweden','Google Ads','SQL','2026-10-01','2026-10-01',80000,NULL),
+(6,'India','LinkedIn','MQL','2026-10-05','2026-10-09',35000,2),
+(7,'USA','Google Ads','Converted','2026-10-08','2026-10-08',120000,1),
+(8,'Mexico','Bing Ads','MAL','2026-10-12',NULL,NULL,6),
+(9,'Spain','Google Ads','MQL','2026-10-18','2026-10-20',30000,1),
+(10,'Germany','Trade Show','SAL','2026-10-25','2026-10-26',55000,3),
+(11,'India','Website','MQL','2026-11-02',NULL,20000,4),
+(12,'USA','LinkedIn','SQL','2026-11-06','2026-11-07',90000,NULL),
+(13,'Sweden','Website','MAL','2026-11-11',NULL,NULL,4),
+(14,'Germany','Google Ads','Converted','2026-11-15','2026-11-15',150000,1),
+(15,'Spain','Trade Show','MQL','2026-11-22','2026-11-25',45000,3);
+CREATE TABLE campaigns (
+  id INTEGER PRIMARY KEY,
+  campaign_name TEXT,
+  channel TEXT,
+  country TEXT,
+  start_date DATE,
+  budget DECIMAL(10,2),
+  is_on BOOLEAN
+);
+INSERT INTO campaigns VALUES
+(1,'Google Ads Germany','Google Ads','Germany','2026-09-01',15000,1),
+(2,'LinkedIn ABM India','LinkedIn','India','2026-09-15',8500,1),
+(3,'Trade Show Spain','Event','Spain','2026-09-10',25000,0),
+(4,'Website SEO','Website','Global','2026-08-01',5000,1),
+(5,'US Trade Show','Event','USA','2026-09-12',30000,0),
+(6,'Bing Ads Mexico','Bing Ads','Mexico','2026-10-01',2000,1),
+(7,'Newsletter Q4','Email','Global','2026-11-01',1000,1);
+CREATE TABLE opportunities (
+  id INTEGER PRIMARY KEY,
+  lead_id INTEGER,
+  stage TEXT,
+  amount DECIMAL(10,2),
+  owner TEXT,
+  created_date DATE,
+  close_date DATE
+);
+INSERT INTO opportunities VALUES
+(1,7,'Closed Won',115000,'Lars','2026-10-15','2026-11-30'),
+(2,14,'Closed Won',140000,'Anna','2026-11-20','2026-12-18'),
+(3,5,'Obtain Decision',75000,'Lars','2026-10-10',NULL),
+(4,12,'Propose Solution',85000,'Maria','2026-11-12',NULL),
+(5,2,'Qualify',20000,'Maria','2026-09-20',NULL),
+(6,10,'Propose Solution',50000,'Anna','2026-11-01',NULL),
+(7,1,'Closed Lost',38000,'Anna','2026-09-10','2026-10-20'),
+(8,9,'Qualify',28000,'Maria','2026-10-25',NULL),
+(9,6,'Closed Lost',30000,'Omar','2026-10-15','2026-11-28'),
+(10,15,'Qualify',45000,'Maria','2026-11-28',NULL);`;
+
+const TABLES={
+ leads:{d:'15 leads, one per row.',notes:{campaign_id:'points to campaigns.id',first_response_date:'NULL = nobody has replied yet'}},
+ campaigns:{d:'7 marketing campaigns.',notes:{is_on:'1 = running, 0 = paused'}},
+ opportunities:{d:'10 sales opportunities.',notes:{lead_id:'points to leads.id',close_date:'NULL = still open'}}
+};
+const TNAMES=Object.keys(TABLES);
+
+const TOPICS=[
+ {id:'select',n:'SELECT basics',d:'Pick columns, DISTINCT and AS',c:'#A9C1FF',bg:'#1E2A45',on:true},
+ {id:'where',n:'WHERE and conditions',d:'AND, OR, IN and IS NULL',c:'#A9C1FF',bg:'#1E2A45',on:true},
+ {id:'order',n:'Sorting and LIMIT',d:'ORDER BY, DESC and LIMIT',c:'#A9C1FF',bg:'#1E2A45',on:true},
+ {id:'dml',n:'Changing data',d:'INSERT, UPDATE and DELETE',c:'#FBD38D',bg:'#3D2A14',on:true},
+ {id:'ddl',n:'Tables and constraints',d:'CREATE, ALTER, DROP and constraints',c:'#81E6D9',bg:'#163B3A',on:true},
+ {id:'filter',n:'Advanced filtering',d:'BETWEEN, LIKE and NOT IN',c:'#A9C1FF',bg:'#1E2A45',on:false},
+ {id:'agg',n:'Aggregation and GROUP BY',d:'COUNT, SUM, AVG and HAVING',c:'#D6BCFA',bg:'#2D2240',on:false},
+ {id:'join',n:'Joining tables',d:'INNER JOIN and LEFT JOIN',c:'#D6BCFA',bg:'#2D2240',on:false},
+ {id:'case',n:'CASE WHEN',d:'Label rows with conditions',c:'#D6BCFA',bg:'#2D2240',on:false},
+ {id:'dates',n:'Dates',d:'strftime and julianday in SQLite',c:'#D6BCFA',bg:'#2D2240',on:false}
+];
+
+// k: rows = compare the result, ord = order matters, state = compare a table after running, fn = custom test
+const EX=[
+ {id:'s1',t:'select',p:'Return every column for every lead.',s:'SELECT * FROM leads;',h:'* means all columns.'},
+ {id:'s2',t:'select',p:'Return id, country and status for every lead, in that order.',s:'SELECT id, country, status FROM leads;',h:'Separate columns with commas, and no comma before FROM.'},
+ {id:'s3',t:'select',p:'List the countries in leads without duplicates.',s:'SELECT DISTINCT country FROM leads;',h:'DISTINCT goes right after SELECT.'},
+ {id:'s4',t:'select',p:'Return id and estimated_value, and rename the second column to value.',s:'SELECT id, estimated_value AS value FROM leads;',h:'AS renames a column in the result only.'},
+ {id:'s5',t:'select',p:'From campaigns, return each campaign name and its budget.',s:'SELECT campaign_name, budget FROM campaigns;',h:'Same idea, but the table is campaigns.'},
+ {id:'s6',t:'select',p:'Return id, country and a fixed column named lead_type with the value inbound on every row.',s:"SELECT id, country, 'inbound' AS lead_type FROM leads;",h:"A fixed value goes in ' ', then AS and the name."},
+ {id:'s7',t:'select',p:'Return id, stage and amount for every opportunity.',s:'SELECT id, stage, amount FROM opportunities;',h:'The table is called opportunities.'},
+ {id:'s8',t:'select',p:'List the owners in opportunities without duplicates.',s:'SELECT DISTINCT owner FROM opportunities;',h:'DISTINCT owner'},
+ {id:'w1',t:'where',p:'Return every lead with status MQL.',s:"SELECT * FROM leads WHERE status = 'MQL';",h:"Text goes in quotes: 'MQL'."},
+ {id:'w2',t:'where',p:'Return every lead that is not from Germany.',s:"SELECT * FROM leads WHERE country != 'Germany';",h:'"Not equal" is != or <>.'},
+ {id:'w3',t:'where',p:'Return every lead with an estimated value of 50000 or more.',s:'SELECT * FROM leads WHERE estimated_value >= 50000;',h:'Numbers take no quotes.'},
+ {id:'w4',t:'where',p:'Return every lead nobody has replied to yet.',s:'SELECT * FROM leads WHERE first_response_date IS NULL;',h:'IS NULL, not = NULL.'},
+ {id:'w5',t:'where',p:'Return leads that came from Google Ads and are from the USA.',s:"SELECT * FROM leads WHERE source = 'Google Ads' AND country = 'USA';",h:'Both conditions must hold: AND.'},
+ {id:'w6',t:'where',p:'Return leads that came from LinkedIn or Bing Ads.',s:"SELECT * FROM leads WHERE source IN ('LinkedIn', 'Bing Ads');",h:"Each condition after OR is a full condition, or use IN ('…', '…')."},
+ {id:'w7',t:'where',p:'Return leads created on or after 1 November 2026.',s:"SELECT * FROM leads WHERE created_date >= '2026-11-01';",h:"Dates go in quotes: '2026-11-01'."},
+ {id:'w8',t:'where',p:'Return the MQLs still waiting for a reply.',s:"SELECT * FROM leads WHERE status = 'MQL' AND first_response_date IS NULL;",h:'One condition on status, one on first_response_date.'},
+ {id:'w9',t:'where',p:'Return every campaign that is running now.',s:'SELECT * FROM campaigns WHERE is_on = 1;',h:'SQLite stores BOOLEAN as 1 or 0.'},
+ {id:'w10',t:'where',p:'Return every opportunity that was won (Closed Won).',s:"SELECT * FROM opportunities WHERE stage = 'Closed Won';",h:"stage = 'Closed Won', space included."},
+ {id:'w11',t:'where',p:'Return opportunities in the Propose Solution or Obtain Decision stage.',s:"SELECT * FROM opportunities WHERE stage IN ('Propose Solution', 'Obtain Decision');",h:'IN with two values.'},
+ {id:'w12',t:'where',p:'Return open opportunities (no close_date) worth more than 40000.',s:'SELECT * FROM opportunities WHERE close_date IS NULL AND amount > 40000;',h:'IS NULL and AND.'},
+ {id:'o1',t:'order',k:'ord',p:'Return the 3 most valuable leads: columns id, country and estimated_value.',s:'SELECT id, country, estimated_value FROM leads ORDER BY estimated_value DESC LIMIT 3;',h:'ORDER BY … DESC, then LIMIT.'},
+ {id:'o2',t:'order',k:'ord',p:'Return the 5 oldest leads: columns id and created_date.',s:'SELECT id, created_date FROM leads ORDER BY created_date LIMIT 5;',h:'Oldest first = the normal ascending order.'},
+ {id:'o3',t:'order',k:'ord',p:'Return the 2 most valuable MQLs: columns id, status and estimated_value.',s:"SELECT id, status, estimated_value FROM leads WHERE status = 'MQL' ORDER BY estimated_value DESC LIMIT 2;",h:'Order of clauses: WHERE, ORDER BY, LIMIT.'},
+ {id:'o4',t:'order',k:'ord',p:'Return id, country and estimated_value for every lead, sorted by country A to Z, and within each country from highest to lowest value.',s:'SELECT id, country, estimated_value FROM leads ORDER BY country, estimated_value DESC;',h:'ORDER BY two columns separated by a comma.'},
+ {id:'o5',t:'order',k:'ord',p:'Return campaign_name and budget for every campaign, highest budget first.',s:'SELECT campaign_name, budget FROM campaigns ORDER BY budget DESC;',h:'Same idea on campaigns.'},
+ {id:'o6',t:'order',k:'ord',p:'Return the 3 biggest opportunities: columns id, stage and amount.',s:'SELECT id, stage, amount FROM opportunities ORDER BY amount DESC LIMIT 3;',h:'ORDER BY amount DESC LIMIT 3'},
+ {id:'o7',t:'order',k:'ord',p:"Return Maria's opportunities: id, created_date and amount, oldest first.",s:"SELECT id, created_date, amount FROM opportunities WHERE owner = 'Maria' ORDER BY created_date;",h:'WHERE owner, then ORDER BY created_date.'},
+ {id:'d1',t:'dml',k:'state',p:'Add lead 16: from Norway, source LinkedIn, status MAL, created 2026-12-01, no reply, value 25000, no campaign.',s:"INSERT INTO leads VALUES (16, 'Norway', 'LinkedIn', 'MAL', '2026-12-01', NULL, 25000, NULL);",c:'SELECT * FROM leads ORDER BY id;',h:'INSERT INTO leads VALUES (…) in the order of the 8 columns.'},
+ {id:'d2',t:'dml',k:'state',p:'Lead 3 got a reply on 2026-09-18. Update the data.',s:"UPDATE leads SET first_response_date = '2026-09-18' WHERE id = 3;",c:'SELECT * FROM leads ORDER BY id;',h:'UPDATE … SET … WHERE id = 3.'},
+ {id:'d3',t:'dml',k:'state',p:'Every lead from Sweden with status MAL becomes MQL.',s:"UPDATE leads SET status = 'MQL' WHERE status = 'MAL' AND country = 'Sweden';",c:'SELECT * FROM leads ORDER BY id;',h:'Two conditions in WHERE with AND.'},
+ {id:'d4',t:'dml',k:'state',p:'Delete every lead with status MAL.',s:"DELETE FROM leads WHERE status = 'MAL';",c:'SELECT * FROM leads ORDER BY id;',h:'DELETE FROM … WHERE. Try a SELECT with the same condition first.'},
+ {id:'d5',t:'dml',k:'state',p:'Raise the estimated value of every Google Ads lead by 10%.',s:"UPDATE leads SET estimated_value = estimated_value * 1.1 WHERE source = 'Google Ads';",c:'SELECT id, ROUND(estimated_value, 2) FROM leads ORDER BY id;',h:'column = column * 1.1'},
+ {id:'d6',t:'dml',k:'state',p:'Campaign 3 is running again, and its budget is now 27000. Change both columns in one statement.',s:'UPDATE campaigns SET is_on = 1, budget = 27000 WHERE id = 3;',c:'SELECT * FROM campaigns ORDER BY id;',h:'In SET: column = value, column = value'},
+ {id:'d7',t:'dml',k:'state',p:'Opportunity 4 was won on 2026-12-20. Set the stage to Closed Won and fill in the close_date.',s:"UPDATE opportunities SET stage = 'Closed Won', close_date = '2026-12-20' WHERE id = 4;",c:'SELECT * FROM opportunities ORDER BY id;',h:'UPDATE with two columns in SET.'},
+ {id:'d8',t:'dml',k:'state',p:'Add opportunity 11 for lead 3: stage Qualify, amount 55000, owner Omar, created 2026-12-22, no close_date.',s:"INSERT INTO opportunities VALUES (11, 3, 'Qualify', 55000, 'Omar', '2026-12-22', NULL);",c:'SELECT * FROM opportunities ORDER BY id;',h:'7 values in the order of the columns.'},
+ {id:'d9',t:'dml',k:'state',p:'Delete every opportunity that was lost (Closed Lost).',s:"DELETE FROM opportunities WHERE stage = 'Closed Lost';",c:'SELECT * FROM opportunities ORDER BY id;',h:'DELETE FROM … WHERE stage = …'},
+ {id:'c1',t:'ddl',k:'fn',p:'Create a table practice_campaigns with: id (primary key), campaign_name (required and unique), channel, budget (must be above zero) and is_on (defaults to 1).',s:'CREATE TABLE practice_campaigns (\n  id INT PRIMARY KEY,\n  campaign_name VARCHAR(100) NOT NULL UNIQUE,\n  channel VARCHAR(30),\n  budget DECIMAL(10, 2) CHECK (budget > 0),\n  is_on BOOLEAN DEFAULT 1\n);',h:'CHECK needs a condition in brackets: CHECK (budget > 0).',f:db=>{
+   const cols=colsOf(db,'practice_campaigns');
+   if(!cols.length)return[0,'There is no table called practice_campaigns.'];
+   for(const n of['id','campaign_name','channel','budget','is_on'])if(!cols.find(c=>c.name===n))return[0,'Column '+n+' is missing.'];
+   if(!cols.find(c=>c.name==='id'&&c.pk))return[0,'id must be the PRIMARY KEY.'];
+   if(!tryRun(db,"INSERT INTO practice_campaigns (id, campaign_name, channel, budget) VALUES (1,'A','x',100)"))return[0,'A valid campaign was rejected. Check your constraints.'];
+   if(String(val(db,'SELECT is_on FROM practice_campaigns WHERE id=1'))!=='1')return[0,'is_on does not become 1 by itself: DEFAULT 1 is missing.'];
+   if(tryRun(db,"INSERT INTO practice_campaigns VALUES (2,'B','x',-5,1)"))return[0,'A negative budget was accepted: CHECK (budget > 0) is missing.'];
+   if(tryRun(db,"INSERT INTO practice_campaigns VALUES (3,'A','x',50,1)"))return[0,'Two campaigns with the same name were accepted: UNIQUE is missing.'];
+   if(tryRun(db,"INSERT INTO practice_campaigns VALUES (4,NULL,'x',50,1)"))return[0,'A campaign with no name was accepted: NOT NULL is missing.'];
+   return[1];}},
+ {id:'c2',t:'ddl',k:'fn',p:'Add a column owner of type VARCHAR(100) to campaigns.',s:'ALTER TABLE campaigns ADD owner VARCHAR(100);',h:'ALTER TABLE … ADD column_name type',f:db=>colsOf(db,'campaigns').find(c=>c.name==='owner')?[1]:[0,'There is no owner column in campaigns.']},
+ {id:'c3',t:'ddl',k:'fn',p:'Add a column region to campaigns. It must be NOT NULL, and existing campaigns get Sweden.',s:"ALTER TABLE campaigns ADD region VARCHAR(50) NOT NULL DEFAULT 'Sweden';",h:'A new NOT NULL column added with ALTER needs a DEFAULT.',f:db=>{const c=colsOf(db,'campaigns').find(c=>c.name==='region');if(!c)return[0,'There is no region column.'];if(!c.notnull)return[0,'region must be NOT NULL.'];return val(db,"SELECT COUNT(*) FROM campaigns WHERE region='Sweden'")==7?[1]:[0,'Existing campaigns should get Sweden.'];}},
+ {id:'c4',t:'ddl',k:'fn',p:'Remove the column is_on from campaigns.',s:'ALTER TABLE campaigns DROP COLUMN is_on;',h:'ALTER TABLE … DROP COLUMN …',f:db=>{const c=colsOf(db,'campaigns');if(!c.length)return[0,'The whole table is gone! Only one column should go.'];return c.find(x=>x.name==='is_on')?[0,'is_on is still there.']:(c.length===6?[1]:[0,'More than one column was removed.']);}},
+ {id:'c5',t:'ddl',k:'fn',p:'Delete the whole campaigns table.',s:'DROP TABLE campaigns;',h:'DROP TABLE table_name',f:db=>colsOf(db,'campaigns').length?[0,'campaigns still exists.']:(colsOf(db,'leads').length?[1]:[0,'leads was deleted too!'])},
+ {id:'f1',t:'filter',p:'Return leads with a value between 30000 and 60000 (both included).',s:'SELECT * FROM leads WHERE estimated_value BETWEEN 30000 AND 60000;',h:'BETWEEN … AND … includes both ends.'},
+ {id:'f2',t:'filter',p:'Return leads whose country starts with S.',s:"SELECT * FROM leads WHERE country LIKE 'S%';",h:"LIKE 'S%': % means any letters after it."},
+ {id:'f3',t:'filter',p:'Return leads whose status is neither MAL nor Converted.',s:"SELECT * FROM leads WHERE status NOT IN ('MAL', 'Converted');",h:'NOT IN (…)'},
+ {id:'f4',t:'filter',p:'Return leads created in October 2026.',s:"SELECT * FROM leads WHERE created_date BETWEEN '2026-10-01' AND '2026-10-31';",h:'BETWEEN two quoted dates.'},
+ {id:'f5',t:'filter',p:'Return leads whose source contains the word Ads.',s:"SELECT * FROM leads WHERE source LIKE '%Ads%';",h:"'%Ads%': anything before, anything after."},
+ {id:'f6',t:'filter',p:'Return opportunities closed in November 2026.',s:"SELECT * FROM opportunities WHERE close_date BETWEEN '2026-11-01' AND '2026-11-30';",h:'BETWEEN on close_date.'},
+ {id:'f7',t:'filter',p:'Return opportunities that are closed, won or lost (the stage starts with Closed).',s:"SELECT * FROM opportunities WHERE stage LIKE 'Closed%';",h:"LIKE 'Closed%'"},
+ {id:'a1',t:'agg',p:'How many leads are in the table?',s:'SELECT COUNT(*) FROM leads;',h:'COUNT(*) counts rows.'},
+ {id:'a2',t:'agg',p:'Return each country and how many leads it has.',s:'SELECT country, COUNT(*) FROM leads GROUP BY country;',h:'GROUP BY country. Every column in SELECT must be in GROUP BY or inside a function.'},
+ {id:'a3',t:'agg',p:'Return each source and the total estimated value of its leads.',s:'SELECT source, SUM(estimated_value) FROM leads GROUP BY source;',h:'SUM(estimated_value) with GROUP BY source.'},
+ {id:'a4',t:'agg',p:'Return each status and the average estimated value (no rounding).',s:'SELECT status, AVG(estimated_value) FROM leads GROUP BY status;',h:'AVG ignores NULL.'},
+ {id:'a5',t:'agg',p:'Return the countries with more than 2 leads, with the count.',s:'SELECT country, COUNT(*) FROM leads GROUP BY country HAVING COUNT(*) > 2;',h:'A condition after grouping is HAVING, not WHERE.'},
+ {id:'a6',t:'agg',p:'Return each country and how many of its leads have no reply yet (only countries with at least one).',s:'SELECT country, COUNT(*) FROM leads WHERE first_response_date IS NULL GROUP BY country;',h:'WHERE before GROUP BY filters rows first.'},
+ {id:'a7',t:'agg',p:'Return each stage and the total amount in it.',s:'SELECT stage, SUM(amount) FROM opportunities GROUP BY stage;',h:'SUM(amount) with GROUP BY stage.'},
+ {id:'a8',t:'agg',p:'Return each owner with their number of opportunities and the total amount (3 columns).',s:'SELECT owner, COUNT(*), SUM(amount) FROM opportunities GROUP BY owner;',h:'COUNT and SUM in the same SELECT.'},
+ {id:'j1',t:'join',p:"Return each lead's id and its campaign name (only leads that have a campaign).",s:'SELECT l.id, c.campaign_name FROM leads l JOIN campaigns c ON l.campaign_id = c.id;',h:'JOIN … ON l.campaign_id = c.id'},
+ {id:'j2',t:'join',p:'Return the id of every lead and its campaign name, including leads with no campaign (they show NULL).',s:'SELECT l.id, c.campaign_name FROM leads l LEFT JOIN campaigns c ON l.campaign_id = c.id;',h:'LEFT JOIN keeps every row of the first table.'},
+ {id:'j3',t:'join',p:'Return each campaign name and how many leads came from it (only campaigns with leads).',s:'SELECT c.campaign_name, COUNT(*) FROM leads l JOIN campaigns c ON l.campaign_id = c.id GROUP BY c.campaign_name;',h:'JOIN, then GROUP BY the campaign name.'},
+ {id:'j4',t:'join',p:'Return the names of campaigns that brought no leads.',s:'SELECT c.campaign_name FROM campaigns c LEFT JOIN leads l ON l.campaign_id = c.id WHERE l.id IS NULL;',h:'campaigns LEFT JOIN leads, then WHERE l.id IS NULL.'},
+ {id:'j5',t:'join',p:'Return each channel from campaigns and the total estimated value of the leads it brought.',s:'SELECT c.channel, SUM(l.estimated_value) FROM leads l JOIN campaigns c ON l.campaign_id = c.id GROUP BY c.channel;',h:'SUM(l.estimated_value) with GROUP BY c.channel.'},
+ {id:'j6',t:'join',p:"Return each opportunity's id, its lead's country and the amount.",s:'SELECT o.id, l.country, o.amount FROM opportunities o JOIN leads l ON o.lead_id = l.id;',h:'ON o.lead_id = l.id'},
+ {id:'j7',t:'join',p:'Return each lead source and the total opportunity amount that came from it (pipeline by source).',s:'SELECT l.source, SUM(o.amount) FROM opportunities o JOIN leads l ON o.lead_id = l.id GROUP BY l.source;',h:'JOIN, then GROUP BY l.source.'},
+ {id:'k1',t:'case',p:'Return id, estimated_value and a column size: Unknown if the value is empty, Big if 80000 or more, Medium if 40000 or more, otherwise Small.',s:"SELECT id, estimated_value, CASE WHEN estimated_value IS NULL THEN 'Unknown' WHEN estimated_value >= 80000 THEN 'Big' WHEN estimated_value >= 40000 THEN 'Medium' ELSE 'Small' END AS size FROM leads;",h:'CASE WHEN … THEN … WHEN … THEN … ELSE … END. The order matters.'},
+ {id:'k2',t:'case',p:'Return id and a column responded: Yes if the lead got a reply, No if not.',s:"SELECT id, CASE WHEN first_response_date IS NOT NULL THEN 'Yes' ELSE 'No' END AS responded FROM leads;",h:'WHEN first_response_date IS NOT NULL'},
+ {id:'k3',t:'case',p:'How many leads got a reply and how many did not? Return responded (Yes/No) and the count.',s:"SELECT CASE WHEN first_response_date IS NOT NULL THEN 'Yes' ELSE 'No' END AS responded, COUNT(*) FROM leads GROUP BY responded;",h:'CASE in SELECT, then GROUP BY its name.'},
+ {id:'k4',t:'case',p:'Return id, stage and a column status: Closed if the stage starts with Closed, otherwise Open.',s:"SELECT id, stage, CASE WHEN stage LIKE 'Closed%' THEN 'Closed' ELSE 'Open' END AS status FROM opportunities;",h:"CASE WHEN stage LIKE 'Closed%' THEN …"},
+ {id:'t1',t:'dates',p:'Return id and the month each lead was created, as two digits (like 09).',s:"SELECT id, strftime('%m', created_date) FROM leads;",h:"In SQLite: strftime('%m', column). In SQL Server it's MONTH()."},
+ {id:'t2',t:'dates',p:'Return id and the number of days between creation and first reply, for leads that got a reply.',s:'SELECT id, julianday(first_response_date) - julianday(created_date) AS days FROM leads WHERE first_response_date IS NOT NULL;',h:'julianday(date2) - julianday(date1)'},
+ {id:'t3',t:'dates',p:'Return each month as 2026-09 and the number of leads created in it.',s:"SELECT strftime('%Y-%m', created_date) AS month, COUNT(*) FROM leads GROUP BY month;",h:"strftime('%Y-%m', created_date) with GROUP BY."},
+ {id:'t4',t:'dates',p:'What is the average reply time in days, for leads that got a reply?',s:'SELECT AVG(julianday(first_response_date) - julianday(created_date)) FROM leads WHERE first_response_date IS NOT NULL;',h:'AVG around the julianday difference.'},
+ {id:'t5',t:'dates',p:'For closed opportunities: return id and the number of days from creation to close.',s:'SELECT id, julianday(close_date) - julianday(created_date) AS days FROM opportunities WHERE close_date IS NOT NULL;',h:'julianday(close_date) - julianday(created_date)'}
+];
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const topicOf=id=>TOPICS.find(t=>t.id===id);
+let SQL=null,S={v:1,on:{},ex:{},days:{}},cur=0,store=null,cm=null,single=null,queue=[],dataT='leads',dataMode='data';
+const drafts={};
+
+function colsOf(db,t){try{const r=db.exec("SELECT name, type, \"notnull\", pk, dflt_value FROM pragma_table_info('"+t+"')");return r.length?r[0].values.map(v=>({name:String(v[0]).toLowerCase(),type:v[1],notnull:v[2],pk:v[3],def:v[4]})):[]}catch(e){return[]}}
+function tryRun(db,q){try{db.run(q);return true}catch(e){return false}}
+function val(db,q){try{const r=db.exec(q);return r.length?r[0].values[0][0]:null}catch(e){return null}}
+function fresh(){const db=new SQL.Database();db.run(SEED);return db}
+function execAll(db,code){const out=[];for(const st of db.iterateStatements(code)){const cols=st.getColumnNames(),rows=[];while(st.step())rows.push(st.get());st.free();if(cols.length)out.push({columns:cols,values:rows})}return out}
+function last(r){return r.length?r[r.length-1]:{columns:[],values:[]}}
+function norm(v){return v===null?'∅':typeof v==='number'?String(Math.round(v*100)/100):String(v)}
+function same(a,b,ord){
+ if(a.values.length!==b.values.length)return'You got '+a.values.length+' row'+(a.values.length===1?'':'s')+'; expected '+b.values.length+'.';
+ if(a.values.length&&a.values[0].length!==b.values[0].length)return'You got '+a.values[0].length+' column'+(a.values[0].length===1?'':'s')+'; expected '+b.values[0].length+'.';
+ const f=x=>x.values.map(r=>JSON.stringify(r.map(norm)));let A=f(a),B=f(b);
+ if(!ord){A=[...A].sort();B=[...B].sort()}
+ for(let i=0;i<A.length;i++)if(A[i]!==B[i])return ord&&[...A].sort().join()===[...B].sort().join()?'The rows are right, but the order is different.':'The row count is right, but some values differ. Check your condition or columns.';
+ return null;
+}
+function table(r){
+ if(!r||!r.columns.length)return'<p class="empty">No rows to show.</p>';
+ return'<p class="meta">'+(r.values.length?r.values.length+' row'+(r.values.length===1?'':'s'):'0 rows · nothing to show yet, but here are the columns')+'</p><div class="box"><table><thead><tr>'+r.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+r.values.map(row=>'<tr>'+row.map(v=>v===null?'<td class="n">NULL</td>':'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function errHint(m){
+ if(/near "([^"]*)"/.test(m))return'Look at what comes right before the word in the message: a missing comma or bracket?';
+ if(/already exists/.test(m))return'It is still there from an earlier Run. Highlight just the next statement and press Run to run only that part, or press Reset tables to start over.';
+ if(/no such column/.test(m))return'A column name does not exist. Check the names in the Schema view.';
+ if(/no such table/.test(m))return'A table name does not exist.';
+ if(/incomplete input/.test(m))return'The statement is not finished: a bracket or quote is missing.';
+ return'Read the message and check the statement.';
+}
+
+function check(ex,code){
+ const db=fresh();let r;
+ try{r=db.exec(code)}catch(e){db.close();return{ok:false,err:e.message}}
+ let out;
+ if(ex.k==='state'){
+  const sdb=fresh();sdb.exec(ex.s);const want=last(sdb.exec(ex.c)),got=last(db.exec(ex.c));sdb.close();
+  const m=same(got,want,true);out={ok:!m,msg:m?'The table after your statement does not match. '+m:'',show:got};
+ }else if(ex.k==='fn'){
+  const [ok,msg]=ex.f(db);out={ok:!!ok,msg:msg||'',show:null};
+ }else{
+  const sdb=fresh();const want=last(sdb.exec(ex.s));sdb.close();const got=last(r);
+  const m=(!got.values.length&&!want.values.length)?null:same(got,want,ex.k==='ord');out={ok:!m,msg:m||'',show:got};
+ }
+ db.close();return out;
+}
+
+function tablesOf(ex){const s=ex.s+' '+(ex.c||'');const t=TNAMES.filter(n=>new RegExp('\\b'+n+'\\b').test(s));return t.length?t:['leads']}
+function onTopics(){return TOPICS.filter(t=>S.on[t.id]??t.on).map(t=>t.id)}
+function dayIds(){
+ const d=today();if(S.days[d]&&S.days[d].ids)return S.days[d].ids;
+ const pool=EX.filter(e=>onTopics().includes(e.t));
+ let seed=[...d].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+ const score=e=>{const x=S.ex[e.id];return(!x?0:!x.ok?1:x.first?3:2)+rnd()};
+ const ids=[...pool].sort((a,b)=>score(a)-score(b)).slice(0,5).map(e=>e.id);
+ S.days[d]={ids,done:[]};save();return ids;
+}
+
+let work=null,RES=null;
+function newR(){return RES={className:'',innerHTML:'',res:''}}
+function newWork(){try{work&&work.close()}catch(e){}work=fresh();COLMAP=null}
+function dataPanel(){
+ if(dataT==='__result__')return RES?(RES.innerHTML?'<div class="'+RES.className+'">'+RES.innerHTML+'</div>':'')+(RES.res||''):'<p class="empty">Run your query and the result shows up here. Switch to a table tab any time to look at the data.</p>';
+ const db=work,info=TABLES[dataT]||{d:'A table you created in this exercise.',notes:{}};let body;
+ if(dataMode==='schema'){
+  const cols=colsOf(db,dataT),sql=val(db,"SELECT sql FROM sqlite_master WHERE name='"+dataT.replace(/'/g,"''")+"'");
+  body='<p class="meta">'+esc(info.d)+'</p><div class="box" style="margin-bottom:12px"><table class="cols"><thead><tr><th>column</th><th>type</th><th>note</th></tr></thead><tbody>'
+  +cols.map(c=>'<tr><td>'+esc(c.name)+(c.pk?' <span style="color:var(--amb)">PK</span>':'')+'</td><td>'+esc(c.type)+'</td><td>'+esc(info.notes[c.name]||'')+'</td></tr>').join('')+'</tbody></table></div><p class="meta">Created with:</p><pre>'+esc(sql)+';</pre>';
+ }else body=table(last(execAll(db,'SELECT * FROM "'+dataT.replace(/"/g,'""')+'"')));
+ return body;
+}
+function renderData(){
+ const ex=EX.find(e=>e.id===queue[cur]),used=ex?tablesOf(ex):[],tl=tablesNow(work),all=[...TNAMES.filter(t=>tl.includes(t)),...tl.filter(t=>!TNAMES.includes(t))];
+ if(dataT!=='__result__'&&!all.includes(dataT))dataT=all[0]||'';
+ $('dTabs').innerHTML='<button role="tab" data-t="__result__" class="restab'+(RES?' has':'')+'" aria-selected="'+(dataT==='__result__')+'">Result</button>'+all.map(t=>'<button role="tab" data-t="'+esc(t)+'" aria-selected="'+(t===dataT)+'" title="Right-click for the schema">'+esc(t)+(used.includes(t)?'<small>●</small>':'')+(TNAMES.includes(t)?'':'<small style="color:var(--amb)">new</small>')+'</button>').join('');
+ $('seg').hidden=dataT==='__result__';$('segData').setAttribute('aria-pressed',dataMode==='data');$('segSchema').setAttribute('aria-pressed',dataMode==='schema');
+ $('dBody').innerHTML=dataT?dataPanel():'<p class="empty">No tables left. Press Reset tables to bring them back.</p>';
+}
+
+function renderDaily(){
+ queue=single?[single]:dayIds();
+ const done=single?[]:S.days[today()].done;
+ $('dots').innerHTML=single?'<button class="ghost" id="back">← Back to today\'s set</button>':'<span class="cnt" style="margin-right:6px">Today\'s set</span>'+queue.map((id,i)=>'<button class="dot'+(done.includes(id)?' done':'')+(i===cur?' cur':'')+'" data-i="'+i+'" aria-label="Exercise '+(i+1)+'">'+(i+1)+'</button>').join('');
+ if(!single&&queue.length&&queue.every(id=>done.includes(id))&&cur>=queue.length){
+  $('dayBody').innerHTML='<div class="card done-all"><b>Today\'s set is done</b><p class="sub">Come back tomorrow for a new set, or practise any topic from Topics.</p><p><button class="run" id="more">5 more for today</button></p></div>';return;
+ }
+ if(cur>=queue.length)cur=0;
+ const ex=EX.find(e=>e.id===queue[cur]),tp=topicOf(ex.t),st=S.ex[ex.id];
+ dataT=tablesOf(ex)[0];newWork();RES=null;
+ $('dayBody').innerHTML='<div class="card task"><div class="task-top"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="pill" style="background:'+tp.bg+';color:'+tp.c+'">'+esc(tp.n)+'</span><span class="cnt">'+(st?(st.ok?'Solved before ✓':'Tried before'):'New exercise')+'</span></div>'
+ +'<div class="task-actions"><button class="ghost" id="hintB">Hint</button><button class="ghost" id="solB">Solution</button><button class="ghost" id="next">Next →</button></div></div>'
+ +'<p class="prompt">'+esc(ex.p)+'</p><div class="reveal hint" id="hint">'+esc(ex.h)+'</div><div class="reveal" id="sol" style="padding:0"><pre>'+esc(ex.s)+'</pre></div></div>'
+ +'<div class="ws"><div style="display:flex;flex-direction:column;gap:16px">'
+ +'<div class="card panel"><div class="ph"><h2>Your query</h2><div style="display:flex;gap:8px"><button class="ghost" id="reset" title="Put all tables back to their original data">↺ Reset tables</button><button class="run" id="go">▶ Run</button><button class="chk" id="chk">Check answer</button></div></div><div class="pb"><label for="code" class="sr" style="position:absolute;left:-9999px">SQL editor</label><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="keys">Ctrl/⌘ + Enter runs · Ctrl/⌘ + Shift + Enter checks · Highlight code to run just that part</p><details class="keys"><summary>How Run and Check work</summary>Run shows the result on the right and keeps your changes to the tables, so you can CREATE a table and then SELECT from it. Reset tables puts everything back. Check answer always tests the code in the editor on fresh tables. Suggestions appear as you type.</details></div></div>'
+ 
+ +'</div><div class="card panel"><div class="ph"><div class="tabs" role="tablist" id="dTabs"></div><div class="seg" id="seg"><button id="segData" aria-pressed="true">Data</button><button id="segSchema" aria-pressed="false">Schema</button></div></div><div class="pb" id="dBody"></div></div></div>';
+ renderData();
+ const ta=$('code');ta.value=drafts[ex.id]||'';cm=null;
+ if(window.CodeMirror){
+  cm=CodeMirror.fromTextArea(ta,{mode:'text/x-sqlite',lineNumbers:true,smartIndent:false,electricChars:false,indentUnit:2,tabSize:2,viewportMargin:Infinity,
+   extraKeys:{'Ctrl-Enter':()=>runOnly(ex),'Cmd-Enter':()=>runOnly(ex),'Shift-Ctrl-Enter':()=>run(ex),'Shift-Cmd-Enter':()=>run(ex),'Ctrl-Space':'autocomplete'},
+   hintOptions:{hint:smartHint,completeSingle:false}});
+  cm.on('change',()=>{drafts[ex.id]=cm.getValue()});
+  cm.on('inputRead',(c,ch)=>{if(ch.origin!=='paste'&&/[A-Za-z_.]/.test(ch.text[0]||''))c.showHint({completeSingle:false})});
+ }else{
+  ta.addEventListener('input',()=>{drafts[ex.id]=ta.value});
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?run(ex):runOnly(ex)}});
+ }
+ $('go').onclick=()=>runOnly(ex);
+ $('chk').onclick=()=>run(ex);
+ $('hintB').onclick=()=>{$('hint').style.display='block'};
+ $('solB').onclick=()=>{$('sol').style.display='block';const x=S.ex[ex.id]||(S.ex[ex.id]={tries:0,ok:false,first:false});x.peek=true;save()};
+ $('next').onclick=()=>{cur++;if(single){single=null;cur=0}renderDaily();window.scrollTo({top:0})};
+}
+const getCode=()=>(cm?cm.getValue():$('code').value).trim();
+
+const KW=['SELECT','FROM','WHERE','AND','OR','NOT','IN','IS NULL','IS NOT NULL','NULL','ORDER BY','GROUP BY','HAVING','LIMIT','DISTINCT','AS','ASC','DESC','INSERT INTO','VALUES','UPDATE','SET','DELETE FROM','CREATE TABLE','ALTER TABLE','ADD','DROP TABLE','DROP COLUMN','PRIMARY KEY','NOT NULL','UNIQUE','DEFAULT','CHECK','JOIN','LEFT JOIN','ON','BETWEEN','LIKE','CASE','WHEN','THEN','ELSE','END','COUNT','SUM','AVG','MIN','MAX','ROUND','strftime','julianday','INTEGER','INT','TEXT','VARCHAR','DECIMAL','DATE','DATETIME','BOOLEAN'];
+let COLMAP=null;
+function smartHint(ed){
+ const TN=tablesNow(work);if(!COLMAP){COLMAP={};for(const t of TN)for(const c of colsOf(work,t))(COLMAP[c.name]=COLMAP[c.name]||[]).push(t)}
+ const cur=ed.getCursor(),line=ed.getLine(cur.line);let st=cur.ch;
+ while(st>0&&/\w/.test(line[st-1]))st--;
+ const w=line.slice(st,cur.ch).toLowerCase();if(!w)return;
+ let pre=null;
+ if(line[st-1]==='.'){let a=st-1;while(a>0&&/\w/.test(line[a-1]))a--;const al=line.slice(a,st-1).toLowerCase(),txt=ed.getValue();
+  pre=TN.find(t=>t.toLowerCase()===al)||(txt.match(new RegExp('\\b('+TN.join('|')+')\\s+(?:AS\\s+)?'+al+'\\b','i'))||[])[1]?.toLowerCase()||null}
+ const txt=ed.getValue().toLowerCase(),used=TN.filter(t=>new RegExp('\\b'+t.toLowerCase()+'\\b').test(txt));
+ let items=Object.keys(COLMAP).filter(c=>!pre||COLMAP[c].includes(pre)).map(c=>({text:c,k:'column · '+COLMAP[c].join(', '),r:COLMAP[c].some(t=>used.includes(t))?0:1}));
+ if(!pre)items=items.concat(TN.map(t=>({text:t,k:'table',r:1})),KW.map(k=>({text:k,k:'keyword',r:2})));
+ items=items.filter(x=>x.text.toLowerCase().startsWith(w)).sort((a,b)=>a.r-b.r||a.text.length-b.text.length);
+ if(!items.length)return;
+ return{list:items.map(x=>({text:x.text,k:x.k,render:(el,s,d)=>{el.innerHTML=esc(d.text)+'<em>'+esc(d.k)+'</em>'}})),from:CodeMirror.Pos(cur.line,st),to:cur};
+}
+
+function runOnly(ex){
+ const sel=cm?cm.getSelection().trim():'',code=sel||getCode();if(!code)return;
+ const db=work,fb=newR(),before=val(db,'SELECT total_changes()');
+ try{
+  const r=execAll(db,code);
+  if(r.length){fb.className='fb info';fb.innerHTML='<b>Here is your result.</b><p>When you\'re sure it\'s what the task asks for, press Check answer.</p>';fb.res=table(last(r))}
+  else{
+   const n=val(db,'SELECT total_changes()')-before,acts=[...code.matchAll(/\b(CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|ALTER\s+TABLE|DROP\s+TABLE(?:\s+IF\s+EXISTS)?|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+["`]?(\w+)/gi)];
+   const a=acts.length?acts[acts.length-1]:null,verb=a?a[1].toUpperCase().split(/\s+/)[0]:'',tname=a?a[2]:'';
+   const exists=tname&&colsOf(db,tname).length;
+   let msg='',body='';
+   if(verb==='DROP'){msg=exists?'Table '+tname+' still exists.':'Table '+tname+' is gone. Tables left: '+(tablesNow(db).join(', ')||'none')+'.'}
+   else if(exists){
+    const cols=colsOf(db,tname);
+    msg=(verb==='CREATE'?'Table '+tname+' was created with '+cols.length+' column'+(cols.length===1?'':'s')+'.':verb==='ALTER'?'Table '+tname+' was changed. It now has '+cols.length+' columns.':n+' row'+(n===1?'':'s')+' changed in '+tname+'.')+' Below: its columns, then its rows.';
+    body='<div class="box" style="margin-bottom:12px"><table class="cols"><thead><tr><th>column</th><th>type</th><th>rules</th></tr></thead><tbody>'+cols.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.type||'(none)')+'</td><td>'+[c.pk?'PRIMARY KEY':'',c.notnull?'NOT NULL':'',c.def!==null&&c.def!==undefined?'DEFAULT '+esc(c.def):''].filter(Boolean).join(', ')+'</td></tr>').join('')+'</tbody></table></div>'+table(last(execAll(db,'SELECT * FROM "'+tname+'"')));
+   }else msg=n?n+' row'+(n===1?'':'s')+' changed.':'The statement ran. It returns no rows.';
+   fb.className='fb info';fb.innerHTML='<b>Statement ran.</b><p>'+esc(msg)+' The tables keep this change until you press Reset tables.</p>';
+   fb.res=body;
+  }
+ }catch(e){fb.className='fb bad';fb.innerHTML='<b>Error: '+esc(e.message)+'</b><p>'+errHint(e.message)+'</p>';fb.res=''}
+ COLMAP=null;dataT='__result__';renderData();
+}
+function tablesNow(db){const r=db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");return r.length?r[0].values.map(v=>v[0]):[]}
+
+function run(ex){
+ const code=getCode();if(!code)return;
+ const r=check(ex,code),fb=newR();
+ const x=S.ex[ex.id]||(S.ex[ex.id]={tries:0,ok:false,first:false});
+ const firstTry=x.tries===0&&!x.peek;x.tries++;
+ if(r.err){fb.className='fb bad';fb.innerHTML='<b>Error: '+esc(r.err)+'</b><p>'+errHint(r.err)+'</p>';fb.res=''}
+ else if(r.ok){
+  if(!x.ok){x.ok=true;x.first=firstTry}x.at=today();
+  if(!single){const d=S.days[today()];if(!d.done.includes(ex.id))d.done.push(ex.id)}
+  fb.className='fb ok';fb.innerHTML='<b>'+(firstTry?'Correct on the first try!':'Correct ✓')+'</b>'+(ex.k==='state'?'<p>This is the table after your statement:</p>':'<p>Press Next → to keep going.</p>');
+  fb.res=r.show?table(r.show):'';
+  if(!single)$('dots').querySelectorAll('.dot')[cur]?.classList.add('done');
+ }else{fb.className='fb bad';fb.innerHTML='<b>Not quite yet.</b><p>'+esc(r.msg)+'</p>';fb.res=r.show?table(r.show):''}
+ save();renderStats();dataT='__result__';renderData();
+}
+
+function renderTopics(){
+ $('topicsHome').hidden=false;$('lessonView').hidden=true;
+ $('topicGrid').innerHTML='<div class="card topic start"><div><h3>Start here: what SQL is</h3><p style="margin:0">Tables, rows and columns, the three families of commands, the order of a query, and SQLite vs SQL Server.</p></div><button class="run" data-lesson="intro">Read the intro</button></div>'
+ +TOPICS.map(t=>{
+  const on=S.on[t.id]??t.on,ex=EX.filter(e=>e.t===t.id),ok=ex.filter(e=>S.ex[e.id]?.ok).length;
+  return'<div class="card topic"><h3 style="color:'+t.c+'">'+esc(t.n)+(on?'':'<span class="tag">practice locked</span>')+'</h3><p>'+esc(t.d)+'</p><div class="bar"><i style="width:'+Math.round(ok/ex.length*100)+'%"></i></div><p class="cnt">'+ok+' of '+ex.length+' solved</p>'
+  +(on?'<div class="exlist">'+ex.map((e,i)=>'<button data-ex="'+e.id+'" class="'+(S.ex[e.id]?.ok?'ok':S.ex[e.id]?'bad':'')+'" aria-label="Exercise '+(i+1)+'">'+(i+1)+'</button>').join('')+'</div>':'')
+  +'<div class="acts"><button class="run" data-lesson="'+t.id+'">Read lesson</button>'+(t.on?'':'<button class="ghost" data-tog="'+t.id+'">'+(on?'Lock again':'Unlock practice')+'</button>')+'</div></div>';
+ }).join('');
+}
+function renderLesson(id){
+ const L=LESSONS[id],t=topicOf(id),i=['intro',...TOPICS.map(x=>x.id)].indexOf(id),nextId=['intro',...TOPICS.map(x=>x.id)][i+1];
+ const on=t?(S.on[t.id]??t.on):false,ex=t?EX.filter(e=>e.t===id):[];
+ $('topicsHome').hidden=true;$('lessonView').hidden=false;
+ $('lessonView').innerHTML='<div class="lesson"><button class="ghost" id="lessonBack">← All topics</button>'
+ +'<h2'+(t?' style="color:'+t.c+'"':'')+'>'+esc(L.title)+'</h2><p class="lead">'+esc(L.intro)+'</p>'
+ +'<nav class="toc" aria-label="Sections">'+L.secs.map((s,j)=>'<a href="#" data-go="sec'+j+'">'+esc(s.h)+'</a>').join('')+'</nav>'
+ +L.secs.map((s,j)=>'<div class="card sec" id="sec'+j+'"><h3>'+esc(s.h)+'</h3>'+s.html+(s.code?'<div class="ex"><pre>'+esc(s.code)+'</pre><div class="bar2"><span class="cnt">Runs on fresh copies of the tables</span><span style="display:flex;gap:6px"><button class="ghost" data-copy="'+j+'">Copy</button><button class="run" data-runex="'+j+'">▶ Run example</button></span></div><div class="out" id="out'+j+'"></div></div>':'')+'</div>').join('')
+ +'<div class="card practice"><div><b style="font-size:18px">'+(t?(on?'Ready to practise?':'Practice for this topic is locked'):'Next: the topics')+'</b><p class="cnt">'+(t?(on?ex.length+' exercises on this topic.':'Unlock it when you reach it in the course.'):'Start with SELECT basics.')+'</p></div><span style="display:flex;gap:8px;flex-wrap:wrap">'
+ +(t&&on?'<button class="chk" data-ex="'+ex.find(e=>!S.ex[e.id]?.ok)?.id+'" '+(ex.every(e=>S.ex[e.id]?.ok)?'data-allok':'')+'>Practise this topic</button>':'')
+ +(t&&!on&&!t.on?'<button class="ghost" data-tog2="'+t.id+'">Unlock practice</button>':'')
+ +(nextId?'<button class="ghost" data-lesson="'+nextId+'">Next lesson →</button>':'')+'</span></div></div>';
+ $('lessonView').dataset.id=id;window.scrollTo({top:0});
+}
+function runExample(j){
+ const L=LESSONS[$('lessonView').dataset.id],code=L.secs[j].code,o=$('out'+j),db=fresh();
+ try{const r=db.exec(code);o.innerHTML=r.length?table(last(r)):'<p class="empty">The statement ran. It returns no rows.</p>'}
+ catch(e){o.innerHTML='<p class="empty">Error: '+esc(e.message)+'</p>'}
+ db.close();o.style.display='block';
+}
+
+function stats(){
+ const vals=Object.values(S.ex),solved=vals.filter(x=>x.ok).length,first=vals.filter(x=>x.first).length,tried=vals.filter(x=>x.tries).length;
+ let streak=0,d=new Date();const full=k=>{const x=S.days[k];return x&&x.ids&&x.ids.length&&x.ids.every(i=>x.done.includes(i))};
+ if(!full(today()))d.setDate(d.getDate()-1);
+ while(full(today(d))){streak++;d.setDate(d.getDate()-1)}
+ return{solved,acc:tried?Math.round(first/tried*100):null,streak};
+}
+function renderStats(){
+ const s=stats(),td=S.days[today()];
+ $('sStreak').textContent=s.streak;$('sSolved').textContent=s.solved+'/'+EX.length;
+ $('sAcc').textContent=s.acc===null?'–':s.acc+'%';
+ $('sToday').textContent=(td?td.done.filter(i=>td.ids.includes(i)).length:0)+'/'+(td?td.ids.length:5);
+}
+function renderProgress(){
+ $('progRows').innerHTML=TOPICS.map(t=>{
+  const ex=EX.filter(e=>e.t===t.id),ok=ex.filter(e=>S.ex[e.id]?.ok).length,tr=ex.filter(e=>S.ex[e.id]?.tries),fi=ex.filter(e=>S.ex[e.id]?.first).length;
+  const acc=tr.length?Math.round(fi/tr.length*100):null,mast=ok===ex.length&&acc>=80;
+  return'<div class="prow"><span style="color:'+t.c+'">'+esc(t.n)+'</span><div class="bar"><i style="width:'+Math.round(ok/ex.length*100)+'%"></i></div><span class="v">'+(mast?'<b style="color:var(--ok)">Mastered ✓</b>':ok+'/'+ex.length+(acc!==null?' · '+acc+'%':''))+'</span></div>';
+ }).join('');
+ let h='';const d=new Date();d.setDate(d.getDate()-27);
+ for(let i=0;i<28;i++){const k=today(d),x=S.days[k];const n=x?x.done.filter(j=>x.ids.includes(j)).length:0;h+='<span class="'+(x&&n===x.ids.length&&n?'full':n?'part':'')+'" title="'+k+'">'+d.getDate()+'</span>';d.setDate(d.getDate()+1)}
+ $('cal').innerHTML=h;
+}
+
+function show(v){for(const n of['daily','topics','progress']){$('view-'+n).hidden=n!==v;$('tab-'+n).setAttribute('aria-selected',n===v)}if(v==='topics')renderTopics();if(v==='progress')renderProgress();if(v==='daily')renderDaily()}
+for(const n of['daily','topics','progress'])$('tab-'+n).onclick=()=>show(n);
+
+const ctx=$('ctx');
+function hideCtx(){ctx.style.display='none'}
+document.addEventListener('contextmenu',e=>{
+ const b=e.target.closest('[data-t]');if(!b)return;
+ e.preventDefault();const t=b.dataset.t;
+ ctx.innerHTML='<button role="menuitem" data-ctx="data" data-ct="'+t+'">View data of '+t+'</button><button role="menuitem" data-ctx="schema" data-ct="'+t+'">View schema of '+t+'</button>';
+ ctx.style.display='block';ctx.style.left=Math.min(e.clientX,innerWidth-240)+'px';ctx.style.top=Math.min(e.clientY,innerHeight-100)+'px';ctx.querySelector('button').focus();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideCtx()});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a){e.preventDefault();$(a.dataset.go)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!ctx.contains(b))hideCtx();if(!b)return;
+ if(b.dataset.ctx){dataT=b.dataset.ct;dataMode=b.dataset.ctx;renderData();hideCtx();return}
+ if(b.dataset.t){dataT=b.dataset.t;renderData()}
+ if(b.id==='reset'){newWork();const r=newR();r.className='fb info';r.innerHTML='<b>Tables reset.</b><p>Everything is back to the original data.</p>';dataT='__result__';renderData();return}
+ if(b.id==='segData'){dataMode='data';renderData()}
+ if(b.id==='segSchema'){dataMode='schema';renderData()}
+ if(b.dataset.i!==undefined){cur=+b.dataset.i;renderDaily()}
+ if(b.id==='back'){single=null;cur=0;renderDaily()}
+ if(b.id==='guideX'){$('guide').hidden=true;try{localStorage.setItem('sqlTrainer.guide','1')}catch(e){}}
+ if(b.id==='more'){const d=S.days[today()];const pool=EX.filter(x=>onTopics().includes(x.t)&&!d.ids.includes(x.id)).sort((a,b)=>(S.ex[a.id]?.ok?1:0)-(S.ex[b.id]?.ok?1:0)).slice(0,5);d.ids.push(...pool.map(x=>x.id));save();renderStats();renderDaily()}
+ if(b.dataset.lesson){renderLesson(b.dataset.lesson);return}
+ if(b.id==='lessonBack'){renderTopics();return}
+ if(b.dataset.runex!==undefined){runExample(+b.dataset.runex);return}
+ if(b.dataset.copy!==undefined){const L=LESSONS[$('lessonView').dataset.id];navigator.clipboard?.writeText(L.secs[+b.dataset.copy].code).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{});return}
+ if(b.dataset.tog2){S.on[b.dataset.tog2]=true;save();renderLesson(b.dataset.tog2);return}
+ if(b.dataset.ex){if(b.dataset.ex==='undefined'||b.hasAttribute('data-allok')){const t=$('lessonView').dataset.id;single=EX.find(e=>e.t===t).id}else single=b.dataset.ex;cur=0;show('daily')}
+ if(b.dataset.tog){const t=topicOf(b.dataset.tog);if(t.on)return;S.on[t.id]=!(S.on[t.id]??false);save();renderTopics()}
+});
+
+const LS='sqlTrainer.v1';
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(store)store.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}
+function merge(o){if(o&&o.v===1){S.on={...S.on,...o.on};S.ex={...S.ex,...o.ex};S.days={...S.days,...o.days}}}
+try{merge(JSON.parse(localStorage.getItem(LS)||'null'))}catch(e){}
+try{if(!localStorage.getItem('sqlTrainer.guide'))$('guide').hidden=false}catch(e){$('guide').hidden=false}
+
+async function connect(){
+ try{
+  const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');
+  if(!db||!user){$('syncNote').textContent='Progress is saved in this browser only.';return}
+  const id=await user.id();const ref=db.doc('data/users/'+id+'/trainer/progress');
+  const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r('t'),10000))]);
+  if(snap.exists)merge(snap.data());
+  store=ref;save();renderStats();if(!$('view-daily').hidden&&!(cm?cm.getValue():$('code')?.value))renderDaily();
+  $('syncNote').textContent='Progress syncs with your account, so it follows you to any device.';
+ }catch(e){$('syncNote').textContent='Progress is saved in this browser only.'}
+}
+
+initSqlJs().then(s=>{SQL=s;renderStats();renderDaily();connect()}).catch(()=>{$('dayBody').innerHTML='<p class="cnt">The SQL engine did not load. Try reloading the page.</p>'});
+}
+</script>
+</body>
+</html>
